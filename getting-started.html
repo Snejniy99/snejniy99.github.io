@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Быстрый старт — Easy Engine</title>
+  <link rel="stylesheet" href="assets/docs.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" media="(prefers-color-scheme: dark)">
+</head>
+<body>
+  <div class="doc-page">
+  <header class="doc-topbar">
+    <div class="doc-topbar-inner">
+      <div class="doc-header">
+        <h1>Быстрый старт</h1>
+        <span class="tag">Easy Engine</span>
+      </div>
+      <nav class="doc-nav" aria-label="Разделы документации">
+        <a href="index.html">Главная</a>
+        <a href="getting-started.html" aria-current="page">Быстрый старт</a>
+        <a href="configuration.html">Конфигурация</a>
+        <a href="cli.html">CLI</a>
+        <a href="architecture.html">Архитектура</a>
+        <a href="database.html">База данных</a>
+        <a href="themes.html">Темы</a>
+        <a href="plugins.html">Плагины</a>
+      </nav>
+    </div>
+  </header>
+  <div class="doc-main-wrap">
+    <main>
+      <article>
+        <h2>Требования</h2>
+        <ul>
+          <li><a href="https://bun.sh">Bun</a></li>
+          <li>PostgreSQL</li>
+        </ul>
+        <h2>Шаги</h2>
+        <ol>
+          <li>
+            <p>Создайте файл <code>.env</code> в корне проекта. Минимум — строка подключения к БД (см. <a href="configuration.html">Конфигурация</a>):</p>
+            <pre><code># DATABASE_URL=postgres://user:password@localhost:5432/dbname</code></pre>
+          </li>
+          <li>
+            <p>Установите зависимости и примените схему:</p>
+            <pre><code>bun install
+bun run db:push</code></pre>
+          </li>
+          <li>
+            <p>По желанию — создать первого администратора (переменные <code>ADMIN_EMAIL</code>, <code>ADMIN_PASSWORD</code>):</p>
+            <pre><code>bun run eecli seed:admin</code></pre>
+          </li>
+          <li>
+            <p>Запуск с автоперезапуском при изменениях:</p>
+            <pre><code>bun run dev</code></pre>
+            <p>Обычный запуск без watch:</p>
+            <pre><code>bun run start</code></pre>
+          </li>
+        </ol>
+        <h2>Порт</h2>
+        <p>По умолчанию HTTP слушает порт <strong>3000</strong>. Переопределение: переменная окружения <code>PORT</code> (см. <code>index.ts</code> в корне репозитория).</p>
+        <h2>Скрипты <code>package.json</code></h2>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th>Команда</th><th>Назначение</th></tr></thead>
+          <tbody>
+            <tr><td><code>bun run dev</code></td><td>Разработка с перезапуском</td></tr>
+            <tr><td><code>bun run start</code></td><td>Запуск без watch</td></tr>
+            <tr><td><code>bun run db:push</code></td><td>Синхронизация схемы Drizzle с БД</td></tr>
+            <tr><td><code>bun run db:generate</code></td><td>Генерация SQL-миграций</td></tr>
+            <tr><td><code>bun run db:studio</code></td><td>Drizzle Studio</td></tr>
+            <tr><td><code>bun run eecli</code></td><td>Утилита <code>eecli</code> — подробнее в <a href="cli.html">разделе CLI</a> (<code>bun run eecli --help</code>)</td></tr>
+          </tbody>
+        </table></div>
+      </article>
+    </main>
+  </div>
+  </div>
+  <script src="assets/docs-layout.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" crossorigin></script>
+  <script src="assets/code-init.js"></script>
+</body>
+</html>

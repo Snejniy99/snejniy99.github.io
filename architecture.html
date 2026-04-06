@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Архитектура — Easy Engine</title>
+  <link rel="stylesheet" href="assets/docs.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" media="(prefers-color-scheme: dark)">
+</head>
+<body>
+  <div class="doc-page">
+  <header class="doc-topbar">
+    <div class="doc-topbar-inner">
+      <div class="doc-header">
+        <h1>Архитектура ядра</h1>
+        <span class="tag">Easy Engine</span>
+      </div>
+      <nav class="doc-nav" aria-label="Разделы документации">
+        <a href="index.html">Главная</a>
+        <a href="getting-started.html">Быстрый старт</a>
+        <a href="configuration.html">Конфигурация</a>
+        <a href="cli.html">CLI</a>
+        <a href="architecture.html" aria-current="page">Архитектура</a>
+        <a href="database.html">База данных</a>
+        <a href="themes.html">Темы</a>
+        <a href="plugins.html">Плагины</a>
+      </nav>
+    </div>
+  </header>
+  <div class="doc-main-wrap">
+    <main>
+      <article>
+        <h2>Запуск приложения</h2>
+        <p>Точка входа — <code>index.ts</code>: создаётся Fastify, вызывается <code>refreshThemeRuntime</code>, затем первичная настройка сервера <code>setupBootstrap</code> (<code>core/bootstrap/index.ts</code>), после этого подключаются плагины (<code>core/plugins/index.ts</code>).</p>
+        <h2>Первичная настройка (<code>setupBootstrap</code>)</h2>
+        <p>Функция <code>setupBootstrap</code> подключает: заголовки безопасности, сессию (<code>@fastify/secure-session</code>), <code>formbody</code>, движок EJS (<code>@fastify/view</code>), корневые маршруты из <code>core/bootstrap/registers.ts</code>:</p>
+        <ul>
+          <li>публичные маршруты (<code>/</code>, <code>/login</code>, <code>/register</code>, POST <code>/theme</code>);</li>
+          <li>аутентификация (<code>core/routes/auth.ts</code>);</li>
+          <li>зона <code>/app</code>;</li>
+          <li>админка с префиксом <code>/admin</code>;</li>
+          <li>WebSocket ядра <code>/ws</code> (<code>core/ws/register.ts</code>).</li>
+        </ul>
+        <p>Регистрируются декораторы ответа <code>viewPlugin</code> / <code>viewPluginPublic</code> (<code>core/bootstrap/replies.ts</code>) и перехватчики запросов (<code>core/bootstrap/hooks.ts</code>).</p>
+        <h2>Зоны URL и доступ</h2>
+        <p>Логика «публично / нужна сессия» в <code>core/auth/access.ts</code> и в обработчике до маршрута <code>preHandler</code> (см. <code>core/bootstrap/hooks.ts</code>):</p>
+        <ul>
+          <li><strong>Публичные пути</strong> (без обязательного входа): <code>/</code>, <code>/login</code>, <code>/register</code>, <code>/logout</code>, <code>/p/…</code>, <code>/public/…</code>, <code>/plugin-static/…</code>, <code>/theme</code>.</li>
+          <li><strong><code>/app</code> и <code>/admin</code></strong>: без пользователя в сессии — редирект на <code>/login?next=…</code>.</li>
+          <li><strong>Админка</strong>: роль <code>moderator</code> или <code>admin</code>; отдельные проверки для настроек и плагинов с <code>adminMinRole: "admin"</code>.</li>
+        </ul>
+        <p>Для путей панели в данные для шаблона (<code>reply.locals</code>) попадают <code>user</code>, <code>panelMenuSections</code> (сборка в <code>core/panel-menu/build-panel-menu.ts</code>).</p>
+        <h2>Плагины</h2>
+        <p>Каждая папка <code>plugins/&lt;id&gt;/</code> с <code>index.ts</code> загружается в <code>core/plugins/registers.ts</code>. Регистраторы монтируются с префиксами:</p>
+        <ul>
+          <li><code>/admin/&lt;id&gt;</code> — <code>registerAdmin</code> или <code>default</code></li>
+          <li><code>/app/&lt;id&gt;</code> — <code>registerApp</code></li>
+          <li><code>/p/&lt;id&gt;</code> — <code>registerPublic</code></li>
+          <li><code>/ws/plugins/&lt;id&gt;</code> — <code>registerWebSocket</code></li>
+        </ul>
+        <p>Статика из <code>plugins/&lt;id&gt;/public/</code> отдаётся как <code>/plugin-static/&lt;id&gt;/</code>.</p>
+        <h2>Схема потока запроса (упрощённо)</h2>
+        <pre><code>HTTP-запрос
+    → общие шаги (данные для шаблона, CSRF-токен и т.д.)
+    → preHandler: публичный путь? → user в данных шаблона, дальше
+      иначе /app или /admin? → нет сессии? → redirect /login
+      иначе → проверка роли для /admin → panelMenuSections в данных шаблона
+    → обработчик маршрута (ядро или плагин)</code></pre>
+      </article>
+    </main>
+  </div>
+  </div>
+  <script src="assets/docs-layout.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" crossorigin></script>
+  <script src="assets/code-init.js"></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Конфигурация — Easy Engine</title>
+  <link rel="stylesheet" href="assets/docs.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" media="(prefers-color-scheme: dark)">
+</head>
+<body>
+  <div class="doc-page">
+  <header class="doc-topbar">
+    <div class="doc-topbar-inner">
+      <div class="doc-header">
+        <h1>Конфигурация</h1>
+        <span class="tag">Easy Engine</span>
+      </div>
+      <nav class="doc-nav" aria-label="Разделы документации">
+        <a href="index.html">Главная</a>
+        <a href="getting-started.html">Быстрый старт</a>
+        <a href="configuration.html" aria-current="page">Конфигурация</a>
+        <a href="cli.html">CLI</a>
+        <a href="architecture.html">Архитектура</a>
+        <a href="database.html">База данных</a>
+        <a href="themes.html">Темы</a>
+        <a href="plugins.html">Плагины</a>
+      </nav>
+    </div>
+  </header>
+  <div class="doc-main-wrap">
+    <main>
+      <article>
+        <p>Переменные окружения подхватываются через <code>dotenv</code> при старте приложения. Ниже — где используется каждая переменная в коде ядра.</p>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th>Переменная</th><th>Обязательность</th><th>Назначение</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>DATABASE_URL</code></td>
+              <td>да (для работы с БД)</td>
+              <td>Строка подключения PostgreSQL. См. <code>core/db.ts</code>, <code>drizzle.config.ts</code></td>
+            </tr>
+            <tr>
+              <td><code>SESSION_KEY</code></td>
+              <td>рекомендуется на боевом сервере</td>
+              <td>Ключ сессии (<code>core/bootstrap/session-key.ts</code>)</td>
+            </tr>
+            <tr>
+              <td><code>PORT</code></td>
+              <td>нет</td>
+              <td>Порт HTTP (по умолчанию 3000), <code>index.ts</code></td>
+            </tr>
+            <tr>
+              <td><code>STORAGE_ROOT</code></td>
+              <td>нет</td>
+              <td>Корень файлового хранилища плагинов; по умолчанию <code>data/storage</code>. <code>core/storage/resolve-root.ts</code></td>
+            </tr>
+            <tr>
+              <td><code>EE_ACTIVE_THEME</code><br><code>EE_PUBLIC_THEME</code></td>
+              <td>нет</td>
+              <td>Имя папки темы (slug) в <code>resources/themes/&lt;slug&gt;/</code>. <code>core/theme/engine-theme.ts</code></td>
+            </tr>
+            <tr>
+              <td><code>RATE_LIMIT_AUTH_MAX</code><br><code>RATE_LIMIT_AUTH_WINDOW</code></td>
+              <td>нет</td>
+              <td>Лимиты на <code>/login</code>, <code>/register</code>, <code>/logout</code>. <code>core/routes/auth.ts</code></td>
+            </tr>
+            <tr>
+              <td><code>ADMIN_EMAIL</code><br><code>ADMIN_PASSWORD</code></td>
+              <td>для <code>seed:admin</code></td>
+              <td><code>scripts/seed-admin.ts</code></td>
+            </tr>
+          </tbody>
+        </table></div>
+        <h2>Переменные плагинов</h2>
+        <p>Для плагина с id <code>shop</code> в коде вызывается <code>opts.config("apiUrl")</code> — ожидается <code>PLUGIN_SHOP_APIURL</code> (id и ключ в верхнем регистре, дефисы в ключе заменяются на <code>_</code>). Подробнее в <a href="plugins.html#opts">документации по плагинам</a>.</p>
+      </article>
+    </main>
+  </div>
+  </div>
+  <script src="assets/docs-layout.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" crossorigin></script>
+  <script src="assets/code-init.js"></script>
+</body>
+</html>

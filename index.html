@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Документация — Easy Engine</title>
+  <link rel="stylesheet" href="assets/docs.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" media="(prefers-color-scheme: dark)">
+</head>
+<body>
+  <div class="doc-page">
+  <header class="doc-topbar">
+    <div class="doc-topbar-inner">
+      <div class="doc-header">
+        <h1>Документация</h1>
+        <span class="tag">Easy Engine</span>
+      </div>
+      <nav class="doc-nav" aria-label="Разделы документации">
+        <a href="index.html" aria-current="page">Главная</a>
+        <a href="getting-started.html">Быстрый старт</a>
+        <a href="configuration.html">Конфигурация</a>
+        <a href="cli.html">CLI</a>
+        <a href="architecture.html">Архитектура</a>
+        <a href="database.html">База данных</a>
+        <a href="themes.html">Темы</a>
+        <a href="plugins.html">Плагины</a>
+      </nav>
+    </div>
+  </header>
+  <div class="doc-main-wrap">
+    <main>
+      <article>
+        <p class="lead">Документация для ядра Easy Engine.</p>
+        <ul class="doc-index-list">
+          <li>
+            <a href="getting-started.html"><strong>Быстрый старт</strong><span class="desc">Bun, PostgreSQL, <code>.env</code>, миграции, запуск</span></a>
+          </li>
+          <li>
+            <a href="configuration.html"><strong>Конфигурация</strong><span class="desc">Переменные окружения</span></a>
+          </li>
+          <li>
+            <a href="cli.html"><strong>CLI</strong><span class="desc"><code>eecli</code>: маршруты, сиды, заготовки, свои команды в <code>cli/commands/</code></span></a>
+          </li>
+          <li>
+            <a href="architecture.html"><strong>Архитектура</strong><span class="desc">Запуск ядра, маршруты, зоны <code>/app</code> и <code>/admin</code>, перехватчики запросов</span></a>
+          </li>
+          <li>
+            <a href="database.html"><strong>База данных</strong><span class="desc">Drizzle, схемы ядра и плагинов</span></a>
+          </li>
+          <li>
+            <a href="themes.html"><strong>Темы</strong><span class="desc">Общие шаблоны страниц, запасная тема, стили</span></a>
+          </li>
+          <li>
+            <a href="plugins.html"><strong>Плагины</strong><span class="desc">Полное руководство по плагинам</span></a>
+          </li>
+        </ul>
+      </article>
+    </main>
+  </div>
+  </div>
+  <script src="assets/docs-layout.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" crossorigin></script>
+  <script src="assets/code-init.js"></script>
+</body>
+</html>

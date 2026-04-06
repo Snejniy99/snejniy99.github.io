@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Темы — Easy Engine</title>
+  <link rel="stylesheet" href="assets/docs.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" media="(prefers-color-scheme: dark)">
+</head>
+<body>
+  <div class="doc-page">
+  <header class="doc-topbar">
+    <div class="doc-topbar-inner">
+      <div class="doc-header">
+        <h1>Темы оформления</h1>
+        <span class="tag">Easy Engine</span>
+      </div>
+      <nav class="doc-nav" aria-label="Разделы документации">
+        <a href="index.html">Главная</a>
+        <a href="getting-started.html">Быстрый старт</a>
+        <a href="configuration.html">Конфигурация</a>
+        <a href="cli.html">CLI</a>
+        <a href="architecture.html">Архитектура</a>
+        <a href="database.html">База данных</a>
+        <a href="themes.html" aria-current="page">Темы</a>
+        <a href="plugins.html">Плагины</a>
+      </nav>
+    </div>
+  </header>
+  <div class="doc-main-wrap">
+    <main>
+      <article>
+        <p>Темы лежат в <code>resources/themes/&lt;slug&gt;/</code>, где <code>slug</code> — имя папки темы (короткое имя латиницей). Активная тема выбирается при старте (<code>core/theme/theme-runtime.ts</code>, <code>core/theme/engine-theme.ts</code>) с учётом БД и переменных <code>EE_ACTIVE_THEME</code> / <code>EE_PUBLIC_THEME</code>.</p>
+        <h2>Общие шаблоны страниц (layout)</h2>
+        <ul>
+          <li>Панель (<code>/app</code>, <code>/admin</code>): ищется <code>layouts/layout-panel.ejs</code> в активной теме, затем в <code>default</code>, иначе fallback — <code>resources/views/layout.ejs</code>.</li>
+          <li>Публичные страницы: <code>layouts/layout-public.ejs</code> в теме / <code>default</code>, иначе <code>resources/views/layout-public.ejs</code>.</li>
+        </ul>
+        <p>Шаблоны плагинов оборачиваются в выбранный общий шаблон через <code>reply.viewPlugin</code> / <code>viewPluginPublic</code> (<code>core/bootstrap/replies.ts</code>).</p>
+        <h2>Стили</h2>
+        <p>Если в теме есть <code>public/style.css</code>, он доступен как <code>/theme-assets/&lt;slug&gt;/style.css</code> (ссылка попадает в шаблоны как <code>themeStyleHref</code>).</p>
+        <h2>Смена темы на публичных страницах</h2>
+        <p>POST <code>/theme</code> с полем темы и редиректом (см. <code>core/routes/public.ts</code>, cookie в <code>core/theme/public-theme.ts</code>).</p>
+      </article>
+    </main>
+  </div>
+  </div>
+  <script src="assets/docs-layout.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" crossorigin></script>
+  <script src="assets/code-init.js"></script>
+</body>
+</html>

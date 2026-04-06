@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Плагины — Easy Engine</title>
+  <link rel="stylesheet" href="assets/docs.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" media="(prefers-color-scheme: dark)">
+</head>
+<body>
+  <div class="doc-page">
+  <header class="doc-topbar">
+    <div class="doc-topbar-inner">
+      <div class="doc-header">
+        <h1>Плагины Easy Engine</h1>
+        <span class="tag">Руководство</span>
+      </div>
+      <nav class="doc-nav" aria-label="Разделы документации">
+        <a href="index.html">Главная</a>
+        <a href="getting-started.html">Быстрый старт</a>
+        <a href="configuration.html">Конфигурация</a>
+        <a href="cli.html">CLI</a>
+        <a href="architecture.html">Архитектура</a>
+        <a href="database.html">База данных</a>
+        <a href="themes.html">Темы</a>
+        <a href="plugins.html" aria-current="page">Плагины</a>
+      </nav>
+    </div>
+  </header>
+  <div class="doc-layout doc-layout--sidebar">
+    <aside class="doc-sidebar" aria-label="Содержание страницы">
+      <nav class="toc doc-toc">
+        <strong>Содержание</strong>
+        <ol>
+          <li><a href="#structure">Структура каталога</a></li>
+          <li><a href="#exports">Что объявляет модуль (PluginModule)</a></li>
+          <li><a href="#panel-menu">Меню панели</a></li>
+          <li><a href="#routes">Регистрация маршрутов</a></li>
+          <li><a href="#homepage">Главная страница (registerHomePage)</a></li>
+          <li><a href="#widgets">Виджеты и eeWidget</a></li>
+          <li><a href="#admin-settings">Настройки (adminSettings)</a></li>
+          <li><a href="#meta">Метаданные (meta)</a></li>
+          <li><a href="#opts">Опции маршрута (PluginRouteOptions)</a></li>
+          <li><a href="#load-ctx">Контекст загрузки плагина</a></li>
+          <li><a href="#templates">Шаблоны и ответы (reply)</a></li>
+          <li><a href="#enable-deps">Включение и зависимости</a></li>
+          <li><a href="#security">Безопасность</a></li>
+          <li><a href="#db">База данных и миграции</a></li>
+          <li><a href="#static-storage">Статика и хранилище</a></li>
+          <li><a href="#scaffold">Заготовка из CLI</a></li>
+          <li><a href="#websocket">WebSocket</a></li>
+          <li><a href="#imports">Готовые блоки import</a></li>
+        </ol>
+      </nav>
+    </aside>
+    <main class="doc-main">
+      <article>
+        <p class="lead">Плагин — это папка <code>plugins/&lt;id&gt;/</code> с файлом <code>index.ts</code>. Остальные каталоги ядро не считает плагинами. Описание типов — в <code>core/plugins/types.ts</code>, подключение маршрутов — в <code>core/plugins/registers.ts</code>.</p>
+
+        <h2 id="structure">Структура каталога</h2>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th>Путь</th><th>Назначение</th></tr></thead>
+          <tbody>
+            <tr><td><code>plugins/&lt;id&gt;/index.ts</code></td><td>Обязательно: код маршрутов и сведения о плагине</td></tr>
+            <tr><td><code>plugins/&lt;id&gt;/views/*.ejs</code></td><td>Шаблоны страниц; в вызовах <code>viewPlugin*</code> указывается путь относительно этой папки</td></tr>
+            <tr><td><code>plugins/&lt;id&gt;/public/</code></td><td>Статические файлы (картинки, стили) → URL <code>/plugin-static/&lt;id&gt;/</code></td></tr>
+            <tr><td><code>plugins/&lt;id&gt;/schema.ts</code></td><td>По желанию: таблицы БД для Drizzle (см. <code>drizzle.config.ts</code>)</td></tr>
+          </tbody>
+        </table></div>
+        <pre><code class="language-plaintext">plugins/shop/
+  index.ts
+  schema.ts
+  views/
+    storefront.ejs
+  public/
+    logo.svg</code></pre>
+
+        <h2 id="exports">Что объявляет модуль (<code>PluginModule</code>)</h2>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th>Экспорт</th><th>Тип</th><th>Назначение</th></tr></thead>
+          <tbody>
+            <tr><td><code>default</code></td><td><code>PluginRouteRegister</code></td><td>Как <code>registerAdmin</code>: зона <code>/admin/&lt;id&gt;</code></td></tr>
+            <tr><td><code>registerAdmin</code></td><td><code>PluginRouteRegister</code></td><td>Админка <code>/admin/&lt;id&gt;</code></td></tr>
+            <tr><td><code>registerApp</code></td><td><code>PluginRouteRegister</code></td><td>Кабинет <code>/app/&lt;id&gt;</code></td></tr>
+            <tr><td><code>registerPublic</code></td><td><code>PluginRouteRegister</code></td><td>Публичные страницы <code>/p/&lt;id&gt;</code></td></tr>
+            <tr><td><code>registerWebSocket</code></td><td><code>PluginRouteRegister</code></td><td>WebSocket по адресу <code>/ws/plugins/&lt;id&gt;/…</code></td></tr>
+            <tr><td><code>registerHomePage</code></td><td>см. ниже</td><td>Подменяет ответ на <code>GET /</code> (главная сайта)</td></tr>
+            <tr><td><code>widgets</code></td><td><code>PluginWidgetDefinition[]</code></td><td>Блоки на общих страницах</td></tr>
+            <tr><td><code>adminSettings</code></td><td><code>PluginAdminSettingField[]</code></td><td>Поля в <code>/admin/settings/plugins/&lt;id&gt;</code></td></tr>
+            <tr><td><code>onPluginLoad</code></td><td><code>(app, ctx) =&gt; …</code></td><td>После маршрутов и статики</td></tr>
+            <tr><td><code>onPluginUnload</code></td><td><code>(app, { id }) =&gt; …</code></td><td>Перед остановкой процесса</td></tr>
+            <tr><td><code>meta</code></td><td>объект</td><td>Имя, <code>engine</code>, <code>requires</code>, флаги меню</td></tr>
+            <tr><td><code>panelMenu</code></td><td><code>PanelMenuItem[]</code></td><td>Одно дерево + <code>panelMenuSection</code></td></tr>
+            <tr><td><code>panelMenuSection</code></td><td>см. меню</td><td>Секция для <code>panelMenu</code></td></tr>
+            <tr><td><code>panelMenuBySection</code></td><td><code>PluginPanelMenuBySection</code></td><td>Несколько секций; важнее <code>panelMenu</code></td></tr>
+          </tbody>
+        </table></div>
+        <p>Форма функции-регистратора:</p>
+        <pre><code class="language-ts">(app: FastifyInstance, opts: PluginRouteOptions) =&gt; void | Promise&lt;void&gt;</code></pre>
+        <p>Префикс URL уже выставлен: <code>app.get("/", …)</code> — корень зоны плагина.</p>
+
+        <h3>Минимальный плагин (только <code>registerPublic</code>)</h3>
+        <pre><code class="language-ts">import type { FastifyInstance } from "fastify";
+import type { PluginRouteOptions } from "../../core/plugins/types";
+
+export async function registerPublic(
+  app: FastifyInstance,
+  opts: PluginRouteOptions
+) {
+  const { id, basePath } = opts;
+  app.get("/", async (_req, reply) =&gt; {
+    return reply.viewPluginPublic(id, "page.ejs", {
+      title: "Мой плагин",
+      pluginBase: basePath,
+    });
+  });
+}
+
+export const meta = {
+  name: "Мой плагин",
+  version: "0.1.0",
+  engine: "&gt;=1.0.0",
+};</code></pre>
+
+        <h2 id="panel-menu">Меню панели</h2>
+        <p>Сборка меню: <code>core/panel-menu/build-panel-menu.ts</code> и <code>core/panel-menu/infer-menu-from-href.ts</code>. Показывается в боковой панели на страницах <code>/app</code> и <code>/admin</code>. Порядок групп: Сайт → Публичные страницы → Администрирование → Система.</p>
+        <p>По <code>href</code> ядро само выбирает группу: <code>/</code> и <code>/app/…</code> → Сайт, <code>/p/…</code> → Публичные страницы, <code>/admin/…</code> без настроек → Администрирование, <code>/admin/settings/…</code> → Система. У пункта без <code>href</code> группа берётся по первой ссылке внутри вложенных пунктов, иначе — по ключу в <code>panelMenuBySection</code> или по <code>panelMenuSection</code> / эвристике по регистраторам. Для пунктов с <code>href</code> ядро само задаёт <code>minRole</code> (для <code>/admin/settings/…</code> — <code>admin</code>, для <code>/admin/&lt;id&gt;/…</code> — <code>meta.adminMinRole</code> этого плагина или <code>moderator</code>, для <code>/app/…</code> и <code>/p/…</code> — без ограничения в меню); значение <code>minRole</code> из плагина для таких пунктов не используется.</p>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th>Секция</th><th>Содержимое</th></tr></thead>
+          <tbody>
+            <tr><td>Сайт</td><td>Главная, личный кабинет, пункты <code>site</code></td></tr>
+            <tr><td>Публичные страницы</td><td>Публичные маршруты <code>/p/…</code>, зона меню <code>public</code></td></tr>
+            <tr><td>Администрирование</td><td>moderator / admin, зона <code>admin</code></td></tr>
+            <tr><td>Система</td><td>только admin: настройки, зона <code>system</code></td></tr>
+          </tbody>
+        </table></div>
+        <p><code>PanelMenuItem</code>: поля <code>id</code>, <code>label</code>, при необходимости <code>href</code>, <code>children</code>, опционально <code>minRole</code> (если нужно переопределить автоматику только для пункта без <code>href</code> или особого случая). В собранном меню идентификатор пункта выглядит как <code>&lt;id плагина&gt;:&lt;id пункта&gt;</code>.</p>
+        <p>Если задан непустой <code>panelMenuBySection</code>, <code>panelMenu</code> для этого плагина не используется:</p>
+        <pre><code class="language-ts">import type { PluginPanelMenuBySection } from "../../core/plugins/types";
+
+export const panelMenuBySection: PluginPanelMenuBySection = {
+  site: [{ id: "cab", label: "Кабинет", href: "/app/shop" }],
+  public: [{ id: "front", label: "Магазин (публично)", href: "/p/shop" }],
+  admin: [
+    { id: "orders", label: "Заказы", href: "/admin/shop/orders" },
+  ],
+};</code></pre>
+        <p>Одна секция — <code>panelMenu</code> + <code>panelMenuSection</code>:</p>
+        <pre><code class="language-ts">import type { PanelMenuItem } from "../../core/plugins/types";
+
+export const panelMenu: PanelMenuItem[] = [
+  {
+    id: "root",
+    label: "Магазин",
+    children: [
+      { id: "a", label: "Админка", href: "/admin/shop" },
+      { id: "u", label: "Кабинет", href: "/app/shop" },
+    ],
+  },
+];
+
+export const panelMenuSection = "site" as const;</code></pre>
+        <p>Если меню не задавать вручную, в боковой панели появятся ссылки на <code>/app/&lt;id&gt;</code>, <code>/p/&lt;id&gt;</code> и <code>/admin/&lt;id&gt;</code>. Их можно скрыть отдельно флагами <code>hideInAppSidebar</code>, <code>hideInPublicSidebar</code>, <code>hideInSidebar</code> в <code>meta</code>.</p>
+
+        <h2 id="routes">Регистрация маршрутов</h2>
+
+        <h3><code>registerAdmin</code> или <code>default</code></h3>
+        <ul>
+          <li>URL: <code>/admin/&lt;id&gt;</code></li>
+          <li>Доступ: сессия, <code>moderator</code> или <code>admin</code> (или <code>meta.adminMinRole</code>)</li>
+          <li>Общий шаблон страницы: панель темы</li>
+        </ul>
+        <pre><code class="language-ts">import type { FastifyInstance } from "fastify";
+import type { PluginRouteOptions } from "../../core/plugins/types";
+
+export async function registerAdmin(
+  app: FastifyInstance,
+  opts: PluginRouteOptions
+) {
+  const { id, basePath } = opts;
+  app.get("/", async (_req, reply) =&gt; {
+    return reply.viewPlugin(id, "dashboard.ejs", {
+      title: "Магазин",
+      pluginBase: basePath,
+    });
+  });
+}
+
+registerAdmin.meta = {
+  name: "Магазин",
+  version: "1.0.0",
+  engine: "&gt;=1.0.0",
+};</code></pre>
+
+        <h3><code>registerApp</code></h3>
+        <ul>
+          <li>URL: <code>/app/&lt;id&gt;</code></li>
+          <li>Любой авторизованный пользователь</li>
+          <li>Общий шаблон страницы: панель</li>
+        </ul>
+        <pre><code class="language-ts">import type { FastifyInstance } from "fastify";
+import type { PluginRouteOptions } from "../../core/plugins/types";
+
+export async function registerApp(
+  app: FastifyInstance,
+  opts: PluginRouteOptions
+) {
+  const { id, basePath } = opts;
+  app.get("/", async (_req, reply) =&gt; {
+    return reply.viewPlugin(id, "cabinet.ejs", {
+      title: "Кабинет",
+      pluginBase: basePath,
+    });
+  });
+}</code></pre>
+
+        <h3><code>registerPublic</code></h3>
+        <ul>
+          <li>URL: <code>/p/&lt;id&gt;</code></li>
+          <li>Без обязательного входа</li>
+          <li>Общий шаблон: <code>layout-public</code> (публичная тема)</li>
+        </ul>
+        <pre><code class="language-ts">import type { FastifyInstance } from "fastify";
+import type { PluginRouteOptions } from "../../core/plugins/types";
+
+export async function registerPublic(
+  app: FastifyInstance,
+  opts: PluginRouteOptions
+) {
+  const { id, basePath } = opts;
+  app.get("/", async (_req, reply) =&gt; {
+    return reply.viewPluginPublic(id, "store.ejs", {
+      title: "Каталог",
+      pluginBase: basePath,
+    });
+  });
+}</code></pre>
+
+        <h3><code>registerWebSocket</code></h3>
+        <p>Префикс: <code>/ws/plugins/&lt;id&gt;</code>. <code>@fastify/websocket</code> подключается ядром для <code>/ws</code>.</p>
+        <pre><code class="language-ts">import type { FastifyInstance } from "fastify";
+import type { PluginRouteOptions } from "../../core/plugins/types";
+
+export async function registerWebSocket(
+  app: FastifyInstance,
+  _opts: PluginRouteOptions
+) {
+  app.get(
+    "/echo",
+    { websocket: true },
+    (socket) =&gt; {
+      socket.on("message", (raw: Buffer | ArrayBuffer | Buffer[]) =&gt; {
+        socket.send(raw);
+      });
+    }
+  );
+}</code></pre>
+        <p>Итоговый URL: <code>/ws/plugins/&lt;id&gt;/echo</code>. Протокол хаба <code>/ws</code> — раздел <a href="#websocket">WebSocket</a>.</p>
+
+        <h2 id="homepage">Главная страница (<code>registerHomePage</code>)</h2>
+        <ul>
+          <li>Обрабатывает <code>GET /</code> целиком (виджеты для публичной главной с <code>surface: &quot;public-home&quot;</code> на этот запрос не подключаются).</li>
+          <li>Аргументы: <code>(req, reply, opts)</code>; в <code>opts</code> те же поля, что в <code>PluginRouteOptions</code>, <code>basePath</code> = <code>/p/&lt;id&gt;</code>.</li>
+        </ul>
+        <pre><code class="language-ts">import type { FastifyReply, FastifyRequest } from "fastify";
+import type { PluginRouteOptions } from "../../core/plugins/types";
+
+export async function registerHomePage(
+  req: FastifyRequest,
+  reply: FastifyReply,
+  opts: PluginRouteOptions
+) {
+  return reply.viewPluginPublic(opts.id, "landing.ejs", { title: "Сайт" });
+}</code></pre>
+        <p>Несколько плагинов с <code>registerHomePage</code>: срабатывает первый включённый по порядку загрузки (в лог — предупреждение).</p>
+
+        <h2 id="widgets">Виджеты и <code>eeWidget</code></h2>
+        <h3><code>PluginWidgetDefinition</code></h3>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th>Поле</th><th>Описание</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>Короткое имя латиницей (slug): <code>[a-z][a-z0-9-]*</code>, уникально в плагине</td></tr>
+            <tr><td><code>surface</code></td><td>Раздел сайта, где выводится виджет: <code>public-home</code>, <code>admin-home</code> или <code>app-home</code> (см. таблицу ниже)</td></tr>
+            <tr><td><code>order?</code></td><td>Порядок на странице: сначала по <code>order</code>, при равенстве — по <code>pluginId</code>, затем по <code>widgetId</code></td></tr>
+            <tr><td><code>render(opts)</code></td><td>Возвращает <code>Promise&lt;{ template; data } | null&gt;</code>; путь <code>template</code> — относительно <code>plugins/&lt;id&gt;/views/</code></td></tr>
+          </tbody>
+        </table></div>
+        <p>Ключ в разметке: <code>&lt;pluginId&gt;:&lt;id&gt;</code> (в <code>data-ee-widget</code>).</p>
+        <h3>Где показывается виджет (<code>surface</code>)</h3>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th>Значение <code>surface</code></th><th>Страницы</th></tr></thead>
+          <tbody>
+            <tr><td><code>public-home</code></td><td>Публичные пути (<code>/</code>, <code>/login</code>, <code>/p/…</code>), кроме <code>/public/</code>, <code>/plugin-static/</code></td></tr>
+            <tr><td><code>admin-home</code></td><td><code>/admin/…</code></td></tr>
+            <tr><td><code>app-home</code></td><td><code>/app/…</code></td></tr>
+          </tbody>
+        </table></div>
+        <p>В данных для шаблона (<code>reply.locals</code>) есть функция <code>eeWidget('plugin:widget-id')</code>.</p>
+        <h3>EJS</h3>
+        <pre><code class="language-ejs">&lt;%- eeWidget('shop.promo') %&gt;</code></pre>
+        <p>Второй вариант: первая <code>.</code> в ключе заменяется на <code>:</code>. Неизвестный ключ → пустая строка.</p>
+        <pre><code class="language-html">&lt;div class="widget-slot w-100" data-ee-widget="…" data-ee-widget-plugin="…" data-ee-widget-id="…"&gt;…&lt;/div&gt;</code></pre>
+        <p>В шаблоне виджета доступны <code>eeWidgetKey</code>, <code>eeWidgetId</code>, <code>eePluginId</code> и остальные поля из <code>reply.locals</code>.</p>
+        <h3>Пример</h3>
+        <pre><code class="language-ts">import type { PluginWidgetDefinition } from "../../core/plugins/types";
+
+export const widgets: PluginWidgetDefinition[] = [
+  {
+    id: "promo",
+    surface: "public-home",
+    order: 10,
+    async render(opts) {
+      return {
+        template: "widgets/promo.ejs",
+        data: { shopUrl: opts.urls.public() },
+      };
+    },
+  },
+];</code></pre>
+        <p>Выключенный плагин в виджеты не попадает.</p>
+
+        <h2 id="admin-settings">Настройки (<code>adminSettings</code>)</h2>
+        <p>Страница <code>/admin/settings/plugins/&lt;id&gt;</code>, только <code>admin</code>.</p>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th>Поле</th><th>Описание</th></tr></thead>
+          <tbody>
+            <tr><td><code>key</code></td><td><code>[a-z][a-z0-9_]*</code></td></tr>
+            <tr><td><code>label</code></td><td>Подпись</td></tr>
+            <tr><td><code>defaultValue</code></td><td>Строка по умолчанию</td></tr>
+            <tr><td><code>description?</code></td><td>Подсказка</td></tr>
+            <tr><td><code>type?</code></td><td><code>text</code> | <code>textarea</code> | <code>number</code></td></tr>
+          </tbody>
+        </table></div>
+        <p>Хранение: таблица <code>plugin_settings</code>. В коде: <code>await opts.settings.get(key)</code>, <code>await opts.settings.set(key, value)</code>. Можно задать как <code>registerAdmin.adminSettings</code> (или <code>default.adminSettings</code>).</p>
+        <pre><code class="language-ts">import type { PluginAdminSettingField } from "../../core/plugins/types";
+
+export const adminSettings: PluginAdminSettingField[] = [
+  {
+    key: "banner_text",
+    label: "Текст баннера",
+    defaultValue: "Скидки",
+    type: "textarea",
+  },
+];</code></pre>
+
+        <h2 id="meta">Метаданные (<code>meta</code>)</h2>
+        <p><code>export const meta</code> или <code>registerAdmin.meta</code> / <code>default.meta</code>.</p>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th>Поле</th><th>Назначение</th></tr></thead>
+          <tbody>
+            <tr><td><code>name</code>, <code>description</code>, <code>version</code>, <code>icon</code></td><td>Карточка плагина, меню</td></tr>
+            <tr><td><code>engine</code></td><td>Совместимость с версией движка: диапазон в формате semver для <code>ENGINE_VERSION</code></td></tr>
+            <tr><td><code>requires</code></td><td>Идентификаторы других плагинов: порядок загрузки и проверка наличия</td></tr>
+            <tr><td><code>adminMinRole</code></td><td><code>moderator</code> (по умолчанию) или <code>admin</code> для <code>/admin/&lt;id&gt;</code></td></tr>
+            <tr><td><code>hideInSidebar</code></td><td>Скрыть автоматическую ссылку на <code>/admin/&lt;id&gt;</code> в меню</td></tr>
+            <tr><td><code>hideInAppSidebar</code></td><td>Скрыть автоматическую ссылку на <code>/app/&lt;id&gt;</code></td></tr>
+            <tr><td><code>hideInPublicSidebar</code></td><td>Скрыть автоматическую ссылку на <code>/p/&lt;id&gt;</code> в группе «Публичные страницы»</td></tr>
+            <tr><td><code>panelMenu</code>, <code>panelMenuSection</code>, <code>panelMenuBySection</code></td><td>Дублируют корневые экспорты из <code>meta</code></td></tr>
+          </tbody>
+        </table></div>
+        <pre><code class="language-ts">registerAdmin.meta = {
+  name: "Магазин",
+  description: "Каталог",
+  version: "2.1.0",
+  engine: "&gt;=1.0.0",
+  requires: ["payments"],
+  adminMinRole: "admin",
+  hideInSidebar: false,
+};</code></pre>
+
+        <h2 id="opts">Опции маршрута (<code>PluginRouteOptions</code>)</h2>
+        <p>Объект <code>opts</code> передаётся в функции <code>register*</code> и в <code>render</code> виджетов.</p>
+
+        <h3><code>db</code></h3>
+        <p>Доступ к PostgreSQL через Drizzle ORM.</p>
+        <pre><code class="language-ts">const rows = await opts.db.select().from(myTable).limit(10);</code></pre>
+
+        <h3><code>id</code></h3>
+        <p>Имя каталога <code>plugins/&lt;id&gt;</code>.</p>
+
+        <h3><code>basePath</code></h3>
+        <p>Без завершающего слэша: <code>/admin/&lt;id&gt;</code>, <code>/app/&lt;id&gt;</code> или <code>/p/&lt;id&gt;</code>.</p>
+        <pre><code class="language-ejs">&lt;form method="post" action="&lt;%= pluginBase %&gt;/save"&gt;</code></pre>
+
+        <h3><code>events</code></h3>
+        <p>Событийная шина приложения (<code>EventEmitter</code>); события пишутся в лог с уровнем <code>debug</code> и меткой <code>plugin:event</code>.</p>
+        <pre><code class="language-ts">opts.events.emit("shop:order-paid", { orderId: "42" });
+
+opts.events.on("payments:captured", (payload) =&gt; {});</code></pre>
+
+        <h3><code>ws</code></h3>
+        <p>Хаб по адресу <code>GET /ws</code>: подписки на события, рассылка <code>publish</code>, при необходимости <code>allowClientPublish</code> (см. <a href="#websocket">WebSocket</a>).</p>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th>Методы хаба</th><th>Назначение</th></tr></thead>
+          <tbody>
+            <tr><td><code>publish(event, data, opts?)</code></td><td>Рассылка; <code>opts.filter(meta)</code> сужает получателей</td></tr>
+            <tr><td><code>onPublish(fn)</code></td><td>Вызывается при каждом <code>publish</code>; возвращает функцию отписки</td></tr>
+            <tr><td><code>allowClientPublish(guard)</code></td><td>Разрешить браузеру отправлять <code>{ op: "publish", event, data }</code>; отменить в <code>onPluginUnload</code></td></tr>
+            <tr><td><code>clientCount</code></td><td>Число соединений на хабе</td></tr>
+          </tbody>
+        </table></div>
+        <pre><code class="language-ts">opts.ws.publish("shop:order-paid", { orderId: "42" });
+
+const off = opts.ws.onPublish((event, data) =&gt; {});
+off();</code></pre>
+
+        <h3><code>config(key)</code></h3>
+        <p>Переменные окружения <code>PLUGIN_&lt;ID&gt;_&lt;KEY&gt;</code> (id и key в верхнем регистре, дефисы в key → <code>_</code>). Плагин <code>shop</code>, <code>config("apiUrl")</code> → <code>PLUGIN_SHOP_APIURL</code>.</p>
+        <pre><code class="language-ts">const url = opts.config("apiUrl");</code></pre>
+
+        <h3><code>settings.get</code> / <code>settings.set</code></h3>
+        <pre><code class="language-ts">const label = (await opts.settings.get("label")) ?? "По умолчанию";
+await opts.settings.set("label", "Новое");</code></pre>
+
+        <h3><code>assetsBase</code></h3>
+        <p><code>null</code> или <code>/plugin-static/&lt;id&gt;/</code> (если есть <code>public/</code>).</p>
+        <pre><code class="language-ejs">&lt;% if (assetsBase) { %&gt;
+&lt;img src="&lt;%= assetsBase %&gt;logo.svg" alt=""&gt;
+&lt;% } %&gt;</code></pre>
+
+        <h3><code>storage</code></h3>
+        <p>Файлы в <code>{STORAGE_ROOT}/&lt;id&gt;/</code>. Ключи без <code>..</code>.</p>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th>Метод</th><th>Назначение</th></tr></thead>
+          <tbody>
+            <tr><td><code>put(key, Buffer)</code></td><td>Запись</td></tr>
+            <tr><td><code>remove(key)</code></td><td>Удаление</td></tr>
+            <tr><td><code>exists(key)</code></td><td><code>Promise&lt;boolean&gt;</code></td></tr>
+            <tr><td><code>readBuffer(key)</code></td><td><code>Promise&lt;Buffer | null&gt;</code></td></tr>
+            <tr><td><code>readPath(key)</code></td><td>Путь или <code>null</code></td></tr>
+            <tr><td><code>createReadStream(key)</code></td><td>Поток или <code>null</code></td></tr>
+            <tr><td><code>list()</code></td><td>Список относительных путей</td></tr>
+          </tbody>
+        </table></div>
+        <pre><code class="language-ts">await opts.storage.put("cache/x.json", Buffer.from("{}"));
+const buf = await opts.storage.readBuffer("cache/x.json");</code></pre>
+
+        <h3><code>storedFiles</code></h3>
+        <p>Метаданные в <code>plugin_stored_files</code>, файлы в <code>objects/&lt;uuid&gt;</code>.</p>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th>Метод</th><th>Назначение</th></tr></thead>
+          <tbody>
+            <tr><td><code>save({ data, originalName, mimeType })</code></td><td><code>publicId</code>, <code>href</code> → <code>/storage/file/&lt;uuid&gt;</code></td></tr>
+            <tr><td><code>listRecent(limit)</code></td><td>Последние файлы плагина</td></tr>
+            <tr><td><code>appendUtf8(publicId, text)</code></td><td>Дозапись UTF-8</td></tr>
+            <tr><td><code>remove(publicId)</code></td><td>Удаление</td></tr>
+          </tbody>
+        </table></div>
+        <pre><code class="language-ts">const file = await opts.storedFiles.save({
+  data: Buffer.from("hello"),
+  originalName: "note.txt",
+  mimeType: "text/plain; charset=utf-8",
+});</code></pre>
+        <p>Файл отдаётся по <code>GET /storage/file/:publicId</code> (нужна сессия, права как у <code>/admin/&lt;id&gt;</code>).</p>
+
+        <h3><code>urls</code></h3>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th>Метод</th><th>Результат</th></tr></thead>
+          <tbody>
+            <tr><td><code>urls.admin(path?)</code></td><td><code>/admin/&lt;id&gt;</code></td></tr>
+            <tr><td><code>urls.app(path?)</code></td><td><code>/app/&lt;id&gt;</code></td></tr>
+            <tr><td><code>urls.public(path?)</code></td><td><code>/p/&lt;id&gt;</code></td></tr>
+            <tr><td><code>urls.static(file)</code></td><td>Статика плагина или <code>null</code></td></tr>
+          </tbody>
+        </table></div>
+        <pre><code class="language-ts">const a = opts.urls.admin("orders");
+const s = opts.urls.static("img/b.png");</code></pre>
+        <p>Другой плагин: <code>pluginAdminUrl("pay", "cb")</code>, <code>pluginAppUrl</code>, <code>pluginPublicUrl</code>, <code>pluginStaticUrl</code> из <code>core/plugins</code>.</p>
+
+        <h2 id="load-ctx">Контекст загрузки плагина</h2>
+        <p>Перехватчики <code>onPluginLoad</code> и <code>onPluginUnload</code>. <code>onPluginLoad(app, ctx)</code> вызывается после подключения маршрутов и статики. В <code>ctx</code> те же <code>db</code>, <code>events</code>, <code>settings</code>, <code>storage</code>, <code>storedFiles</code>, <code>urls</code>, <code>ws</code>, что в <code>opts</code>, плюс <code>rootDir</code>, <code>bases</code>, <code>assetsBase</code>, <code>id</code>.</p>
+        <pre><code class="language-ts">import type { FastifyInstance } from "fastify";
+import type { PluginLoadContext } from "../../core/plugins/types";
+
+export async function onPluginLoad(app: FastifyInstance, ctx: PluginLoadContext) {
+  if (ctx.bases.public) {
+    app.log.info({ base: ctx.bases.public }, "plugin ready");
+  }
+}</code></pre>
+        <p><code>onPluginUnload(app, { id })</code> получает только <code>id</code>. Здесь обычно отключают разрешения WebSocket:</p>
+        <pre><code class="language-ts">let removeGuard: (() =&gt; void) | undefined;
+
+export async function onPluginLoad(_app: FastifyInstance, ctx: PluginLoadContext) {
+  removeGuard = ctx.ws.allowClientPublish((_s, _m, event, data) =&gt; {
+    if (event !== "my:chat") return false;
+    return typeof data === "object" &amp;&amp; data !== null;
+  });
+}
+
+export async function onPluginUnload(_app: FastifyInstance, _ctx: { id: string }) {
+  removeGuard?.();
+  removeGuard = undefined;
+}</code></pre>
+
+        <h2 id="templates">Шаблоны и ответы (<code>reply</code>)</h2>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th>Метод</th><th>Обёртка страницы</th><th>Где вызывается</th></tr></thead>
+          <tbody>
+            <tr><td><code>reply.viewPlugin(id, "x.ejs", data)</code></td><td>Панель темы</td><td><code>registerAdmin</code>, <code>registerApp</code></td></tr>
+            <tr><td><code>reply.viewPluginPublic(id, "x.ejs", data)</code></td><td>Публичный шаблон темы</td><td><code>registerPublic</code>, <code>registerHomePage</code></td></tr>
+            <tr><td><code>reply.partialViewPlugin(id, "x.ejs", data)</code></td><td>Без общей обёртки</td><td>HTMX, фрагменты страницы</td></tr>
+          </tbody>
+        </table></div>
+        <p>Шаблоны лежат в <code>plugins/&lt;id&gt;/views/</code>; корень для путей EJS — корень проекта. В данных для шаблона (<code>locals</code>): <code>csrfToken</code>, <code>user</code>, <code>currentPath</code>, <code>eeWidget</code>, <code>allPlugins</code>, <code>panelMenuSections</code>, настройки темы и др.</p>
+        <h3>Форма с CSRF (панель)</h3>
+        <pre><code class="language-ejs">&lt;form method="post" action="&lt;%= pluginBase %&gt;/save"&gt;
+  &lt;input type="hidden" name="_csrf" value="&lt;%= csrfToken %&gt;"&gt;
+  &lt;button type="submit"&gt;Сохранить&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+        <h3>HTMX и фрагмент страницы</h3>
+        <pre><code class="language-ts">if (req.headers["hx-request"]) {
+  return reply.partialViewPlugin(id, "partials/row.ejs", { row });
+}
+return reply.redirect(basePath);</code></pre>
+
+        <h2 id="enable-deps">Включение и зависимости</h2>
+        <ul>
+          <li>Вкл/выкл: <code>plugin_registry</code>, UI в <code>/admin/settings</code>.</li>
+          <li>Выключенный плагин: 404 на <code>/admin/&lt;id&gt;</code>, <code>/app/&lt;id&gt;</code>, <code>/p/&lt;id&gt;</code>, <code>/plugin-static/&lt;id&gt;/</code>.</li>
+          <li><code>requires: ["other"]</code>: включённый плагин не загрузится, если зависимость выключена или отсутствует.</li>
+        </ul>
+        <pre><code class="language-ts">export const meta = {
+  name: "Магазин",
+  engine: "&gt;=1.0.0",
+  requires: ["payments"],
+};</code></pre>
+
+        <h2 id="security">Безопасность</h2>
+        <ul>
+          <li><strong>CSRF</strong>: POST с телом формы — поле <code>_csrf</code> = <code>csrfToken</code>; для HTMX — заголовок <code>x-csrf-token</code>.</li>
+          <li>Лимиты на <code>/login</code>, <code>/register</code>, <code>/logout</code>: <code>RATE_LIMIT_AUTH_MAX</code>, <code>RATE_LIMIT_AUTH_WINDOW</code>.</li>
+          <li>Политика безопасности контента (CSP) и остальные заголовки задаёт ядро (в т.ч. <code>unsafe-inline</code> для встроенных стилей в шаблонах).</li>
+        </ul>
+
+        <h2 id="db">База данных и миграции</h2>
+        <ul>
+          <li>Таблицы плагина — <code>plugins/&lt;id&gt;/schema.ts</code> в <code>drizzle.config.ts</code>: <code>schema: ["./core/schema.ts", "./plugins/**/schema.ts"]</code></li>
+          <li>Применение: <code>bun run db:push</code> или миграции Drizzle Kit.</li>
+          <li>Ядро создаёт <code>users</code>, <code>plugin_settings</code>, <code>plugin_registry</code>, <code>plugin_stored_files</code>.</li>
+        </ul>
+        <pre><code class="language-ts">import { pgTable, serial, text } from "drizzle-orm/pg-core";
+
+export const myItems = pgTable("my_items", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+});</code></pre>
+
+        <h2 id="static-storage">Статика и хранилище</h2>
+        <ul>
+          <li><code>STORAGE_ROOT</code> в <code>.env</code>; по умолчанию <code>data/storage</code>, внутри — <code>plugins/&lt;id&gt;</code>.</li>
+          <li><code>plugins/&lt;id&gt;/public/</code> → <code>/plugin-static/&lt;id&gt;/</code> без отдельной авторизации.</li>
+        </ul>
+        <pre><code class="language-env">STORAGE_ROOT=/var/data/ee-storage</code></pre>
+
+        <h2 id="scaffold">Заготовка плагина из командной строки</h2>
+        <pre><code class="language-bash">bun run eecli plugin:scaffold &lt;id&gt;</code></pre>
+        <p>Генерируется заготовка с <code>registerPublic</code> и папками <code>views/</code> и <code>public/</code>.</p>
+
+        <h2 id="websocket">WebSocket</h2>
+        <h3>Хаб <code>/ws</code></h3>
+        <p>Клиент: <code>ws://хост/ws</code> или <code>wss://</code>. Первое сообщение от сервера: <code>{ "op": "ready", "clientId": "…" }</code>. Дальше JSON-текст.</p>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th><code>op</code> (клиент → сервер)</th><th>Поля</th><th>Ответ</th></tr></thead>
+          <tbody>
+            <tr><td><code>ping</code></td><td>—</td><td><code>{ "op": "pong" }</code></td></tr>
+            <tr><td><code>subscribe</code></td><td><code>events: string[]</code></td><td><code>subscribed</code>, при необходимости <code>rejected</code></td></tr>
+            <tr><td><code>unsubscribe</code></td><td><code>events: string[]</code></td><td><code>unsubscribed</code></td></tr>
+            <tr><td><code>list</code></td><td>—</td><td><code>subscriptions</code></td></tr>
+            <tr><td><code>publish</code></td><td><code>event</code>, <code>data</code></td><td><code>published</code> или <code>publish denied</code> (нужен <code>allowClientPublish</code>)</td></tr>
+          </tbody>
+        </table></div>
+        <p>Сервер → клиент: <code>{ "op": "event", "event": "…", "data": … }</code>. Имена событий: до 256 символов, <code>[a-zA-Z0-9:._*-]</code>. Подписка <code>shop:*</code> — префикс; <code>*</code> — все события (осторожно).</p>
+        <p>Браузер:</p>
+        <pre><code class="language-js">const u = new URL("/ws", location.href);
+u.protocol = u.protocol === "https:" ? "wss:" : "ws:";
+const sock = new WebSocket(u.toString());
+sock.onopen = () =&gt; {
+  sock.send(JSON.stringify({ op: "subscribe", events: ["my-plugin:feed"] }));
+};
+sock.onmessage = (ev) =&gt; {
+  const m = JSON.parse(ev.data);
+  if (m.op === "event") console.log(m.event, m.data);
+};
+sock.send(JSON.stringify({ op: "publish", event: "my-plugin:chat", data: { text: "hi" } }));</code></pre>
+        <h3><code>registerWebSocket</code></h3>
+        <p>См. <a href="#routes">Регистрация маршрутов</a>.</p>
+        <h3>Плагин <code>allowClientPublish</code></h3>
+        <pre><code class="language-ts">import type { FastifyInstance } from "fastify";
+import type { PluginLoadContext } from "../../core/plugins/types";
+
+export async function onPluginLoad(_app: FastifyInstance, ctx: PluginLoadContext) {
+  return ctx.ws.allowClientPublish((_socket, _meta, event, data) =&gt; {
+    if (event !== "my-plugin:chat") return false;
+    if (typeof data !== "object" || data === null) return false;
+    const t = (data as { text?: unknown }).text;
+    return typeof t === "string" &amp;&amp; t.length &gt; 0 &amp;&amp; t.length &lt;= 2000;
+  });
+}</code></pre>
+        <p>После успешной проверки в <code>allowClientPublish</code> хаб рассылает подписчикам <code>{ clientId, t, body: data }</code>.</p>
+        <h3>Безопасность WebSocket</h3>
+        <p>Подписки на клиенте ядром по ролям не режутся. Секреты не публикуй в общие каналы; для избирательной доставки — <code>publish(..., { filter })</code> и <code>meta.request</code>, либо отдельный WS-маршрут с проверкой сессии.</p>
+
+        <h2 id="imports">Готовые блоки import</h2>
+        <pre><code class="language-ts">import type {
+  PanelMenuItem,
+  PluginPanelMenuBySection,
+  PluginRouteOptions,
+  PluginRouteRegister,
+  PluginWidgetDefinition,
+  PluginAdminSettingField,
+  PluginLoadContext,
+} from "../../core/plugins/types";
+import {
+  pluginAdminUrl,
+  pluginAppUrl,
+  pluginPublicUrl,
+  pluginStaticUrl,
+} from "../../core/plugins";</code></pre>
+        <p>Путь <code>../../core/...</code> верен для <code>plugins/foo/index.ts</code>.</p>
+      </article>
+    </main>
+  </div>
+  </div>
+  <script src="assets/docs-layout.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" crossorigin></script>
+  <script src="assets/code-init.js"></script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>База данных — Easy Engine</title>
+  <link rel="stylesheet" href="assets/docs.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" media="(prefers-color-scheme: dark)">
+</head>
+<body>
+  <div class="doc-page">
+  <header class="doc-topbar">
+    <div class="doc-topbar-inner">
+      <div class="doc-header">
+        <h1>База данных</h1>
+        <span class="tag">Easy Engine</span>
+      </div>
+      <nav class="doc-nav" aria-label="Разделы документации">
+        <a href="index.html">Главная</a>
+        <a href="getting-started.html">Быстрый старт</a>
+        <a href="configuration.html">Конфигурация</a>
+        <a href="cli.html">CLI</a>
+        <a href="architecture.html">Архитектура</a>
+        <a href="database.html" aria-current="page">База данных</a>
+        <a href="themes.html">Темы</a>
+        <a href="plugins.html">Плагины</a>
+      </nav>
+    </div>
+  </header>
+  <div class="doc-main-wrap">
+    <main>
+      <article>
+        <p>Используется <strong>PostgreSQL</strong> и <strong>Drizzle ORM</strong>. Подключение — <code>core/db.ts</code>, строка <code>DATABASE_URL</code>.</p>
+        <h2>Схема Drizzle Kit</h2>
+        <p>В <code>drizzle.config.ts</code> указано:</p>
+        <pre><code>schema: ["./core/schema.ts", "./plugins/**/schema.ts"]</code></pre>
+        <p>Таблицы ядра и всех плагинов с файлом <code>schema.ts</code> участвуют в миграциях и в <code>bun run db:push</code>.</p>
+        <h2>Таблицы ядра (фрагмент)</h2>
+        <p>В <code>core/schema.ts</code> определены в том числе:</p>
+        <ul>
+          <li><code>users</code> — пользователи (email, пароль, роль, username)</li>
+          <li><code>plugin_settings</code> — настройки плагинов из админки</li>
+          <li><code>plugin_registry</code> — включённые/выключенные плагины</li>
+          <li><code>plugin_stored_files</code> — метаданные загруженных файлов</li>
+        </ul>
+        <h2>Схема плагина</h2>
+        <p>Добавьте файл <code>plugins/&lt;id&gt;/schema.ts</code>, опишите таблицы (при необходимости свяжите с <code>users.id</code> через <code>.references(() =&gt; users.id)</code>). Затем выполните <code>bun run db:push</code> или сгенерируйте миграции через <code>bun run db:generate</code>.</p>
+        <p>Подробнее о таблицах в контексте плагинов — <a href="plugins.html#db">Плагины → База данных и миграции</a>.</p>
+      </article>
+    </main>
+  </div>
+  </div>
+  <script src="assets/docs-layout.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" crossorigin></script>
+  <script src="assets/code-init.js"></script>
+</body>
+</html>

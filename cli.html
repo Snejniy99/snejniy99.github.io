@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CLI (eecli) — Easy Engine</title>
+  <link rel="stylesheet" href="assets/docs.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" media="(prefers-color-scheme: dark)">
+</head>
+<body>
+  <div class="doc-page">
+  <header class="doc-topbar">
+    <div class="doc-topbar-inner">
+      <div class="doc-header">
+        <h1>CLI (<code>eecli</code>)</h1>
+        <span class="tag">Easy Engine</span>
+      </div>
+      <nav class="doc-nav" aria-label="Разделы документации">
+        <a href="index.html">Главная</a>
+        <a href="getting-started.html">Быстрый старт</a>
+        <a href="configuration.html">Конфигурация</a>
+        <a href="cli.html" aria-current="page">CLI</a>
+        <a href="architecture.html">Архитектура</a>
+        <a href="database.html">База данных</a>
+        <a href="themes.html">Темы</a>
+        <a href="plugins.html">Плагины</a>
+      </nav>
+    </div>
+  </header>
+  <div class="doc-main-wrap">
+    <main>
+      <article>
+        <p class="lead">Утилита командной строки на базе <strong>Commander</strong>. Точка входа — <code>scripts/eecli.ts</code>; в <code>package.json</code> задано только имя <code>eecli</code>, отдельных npm-скриптов под каждую подкоманду нет.</p>
+
+        <h2 id="run">Запуск</h2>
+        <pre><code>bun run eecli --help
+bun run eecli -V</code></pre>
+        <p>Справка по подкомандам совпадает с выводом <code>bun run eecli list</code> (алиас <code>ls</code>): список имён, аргументов и кратких описаний.</p>
+        <p>При старте подгружается <code>.env</code> из корня проекта (как и у сервера), чтобы команды с БД видели <code>DATABASE_URL</code>.</p>
+
+        <h2 id="builtin">Встроенные команды</h2>
+        <div class="doc-table-wrap"><table>
+          <thead><tr><th>Команда</th><th>Назначение</th></tr></thead>
+          <tbody>
+            <tr><td><code>routes:list</code></td><td>Дерево зарегистрированных маршрутов Fastify (поднимает приложение без логгера в консоль).</td></tr>
+            <tr><td><code>seed:admin</code></td><td>Создать или обновить администратора по переменным <code>ADMIN_EMAIL</code> и <code>ADMIN_PASSWORD</code> (см. <a href="configuration.html">Конфигурация</a>).</td></tr>
+            <tr><td><code>plugin:scaffold &lt;id&gt;</code></td><td>Каталог <code>plugins/&lt;id&gt;</code> с заготовкой публичного маршрута и <code>meta</code>.</td></tr>
+            <tr><td><code>theme:scaffold &lt;id&gt;</code></td><td>Тема в <code>resources/themes/&lt;id&gt;</code> на основе <code>default</code>.</td></tr>
+            <tr><td><code>command:scaffold &lt;name&gt;</code></td><td>Файл в <code>cli/commands/</code>: имя <code>foo:bar</code> или <code>foo/bar</code> → файл <code>foo/bar.ts</code>, команда <code>eecli foo:bar</code>.</td></tr>
+            <tr><td><code>list</code> / <code>ls</code></td><td>Список команд в том же виде, что и в <code>--help</code>.</td></tr>
+          </tbody>
+        </table></div>
+
+        <h2 id="user-commands">Пользовательские команды</h2>
+        <p>Файлы <code>cli/commands/**/*.ts</code> подхватываются при запуске. Имя команды строится из пути: <code>reports/stats.ts</code> → <code>eecli reports:stats</code>; файл в корне каталога, например <code>hello.ts</code>, даёт команду <code>eecli hello</code>.</p>
+        <p>Нужен экспорт объекта с методом <code>run</code>:</p>
+        <ul>
+          <li><code>export default { description?, run(ctx, args) }</code> или</li>
+          <li><code>export const cliCommand = { … }</code> (альтернатива <code>default</code>).</li>
+        </ul>
+        <p><code>ctx</code> — <code>{ rootDir, db }</code> (Drizzle), <code>args</code> — массив строк после имени команды. Опции Commander для пользовательских команд не разбираются отдельно: передаётся массив аргументов.</p>
+        <p>Имена из <a href="#reserved">зарезервированного списка</a> для файлов в <code>cli/commands/</code> игнорируются (в консоли будет предупреждение).</p>
+
+        <h2 id="reserved">Зарезервированные имена</h2>
+        <p>Не используйте эти имена для файлов в <code>cli/commands/</code>: <code>routes:list</code>, <code>seed:admin</code>, <code>plugin:scaffold</code>, <code>theme:scaffold</code>, <code>command:scaffold</code>, <code>list</code>.</p>
+
+        <h2 id="direct">Прямой запуск скриптов</h2>
+        <p>Файлы в <code>scripts/</code> (<code>seed-admin.ts</code>, <code>scaffold-*.ts</code>) можно вызывать напрямую через <code>bun scripts/…</code>; для единообразия и справки удобнее <code>bun run eecli …</code>.</p>
+      </article>
+    </main>
+  </div>
+  </div>
+  <script src="assets/docs-layout.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" crossorigin></script>
+  <script src="assets/code-init.js"></script>
+</body>
+</html>
